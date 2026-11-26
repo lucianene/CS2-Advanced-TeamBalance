@@ -1,0 +1,6 @@
+bin/
+obj/
+.publish/
+*.user
+package/
+team-balance-*.zip
