@@ -11,6 +11,8 @@
     "balance.size.moved.reason": "{0} Przeniesiono graczy ({green}{1}{default}), aby wyrównać liczebność drużyn ({orange}T {2}{default} vs {blue}CT {3}{default}).",
     "balance.skill.swapped": "{0} Zamieniono pary graczy ({green}{1}{default}), aby zbalansować poziom drużyn.",
     "balance.skill.swapped.reason": "{0} Zamieniono pary graczy ({green}{1}{default}), aby zbalansować {orange}{2}{default} (pozostała różnica: {lightred}{3}{default}).",
+    "balance.kills.moved": "{0} Przeniesiono boty ({green}{1}{default}), aby zbalansować zabójstwa drużyn.",
+    "balance.kills.moved.reason": "{0} Przeniesiono boty ({green}{1}{default}), bo jedna drużyna miała za dużo zabójstw.",
 
     "balance.boost.losestreak.t": "{0} {orange}Terroryści{default} przegrali {lightred}{1}{default} rund z rzędu. Następny balans będzie ich faworyzował.",
     "balance.boost.losestreak.ct": "{0} {blue}Antyterroryści{default} przegrali {lightred}{1}{default} rund z rzędu. Następny balans będzie ich faworyzował.",
@@ -34,7 +36,7 @@
     "preview.header": "{0} {gold}=== Podgląd balansu ==={default}",
     "preview.current": "{0} Obecnie: {orange}T {1}{default} (śr. {2}) vs {blue}CT {3}{default} (śr. {4})",
     "preview.move": "{0} - {green}{1}{default}: {2}",
-    "preview.moves": "{0} Plan: przeniesienia: {green}{1}{default}, zamiany: {green}{2}{default}.",
+    "preview.moves": "{0} Plan: przeniesienia: {green}{1}{default}, zamiany: {green}{2}{default}, boty: {green}{3}{default}.",
     "preview.none": "{0} Drużyny są już zbalansowane. Zmiany nie są potrzebne.",
 
     "command.nopermission": "{0} Nie masz uprawnień do użycia tej komendy.",

@@ -10,6 +10,8 @@ public sealed class BalancePlan
 
 	public int SkillSwaps { get; internal set; }
 
+	public int BotMoves { get; internal set; }
+
 	public int BoostPercent { get; internal set; }
 
 	public double ProjectedGap { get; internal set; }

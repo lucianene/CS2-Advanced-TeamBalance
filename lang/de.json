@@ -11,6 +11,8 @@
     "balance.size.moved.reason": "{0} Es wurden {green}{1}{default} Spieler verschoben, um die Teamgrößen anzugleichen ({orange}T {2}{default} vs {blue}CT {3}{default}).",
     "balance.skill.swapped": "{0} Es wurden {green}{1}{default} Spielerpaare getauscht, um die Teamstärke auszugleichen.",
     "balance.skill.swapped.reason": "{0} Es wurden {green}{1}{default} Spielerpaare getauscht, um {orange}{2}{default} auszugleichen (verbleibende Differenz: {lightred}{3}{default}).",
+    "balance.kills.moved": "{0} Es wurden {green}{1}{default} Bot(s) verschoben, um die Teamkills auszugleichen.",
+    "balance.kills.moved.reason": "{0} Es wurden {green}{1}{default} Bot(s) verschoben, weil ein Team zu viele Kills hatte.",
 
     "balance.boost.losestreak.t": "{0} Die {orange}Terroristen{default} haben {lightred}{1}{default} Runden in Folge verloren. Der nächste Ausgleich bevorzugt sie.",
     "balance.boost.losestreak.ct": "{0} Die {blue}Anti-Terroristen{default} haben {lightred}{1}{default} Runden in Folge verloren. Der nächste Ausgleich bevorzugt sie.",
@@ -34,7 +36,7 @@
     "preview.header": "{0} {gold}=== Balance-Vorschau ==={default}",
     "preview.current": "{0} Aktuell: {orange}T {1}{default} (Schnitt {2}) vs {blue}CT {3}{default} (Schnitt {4})",
     "preview.move": "{0} - {green}{1}{default}: {2}",
-    "preview.moves": "{0} Geplant: {green}{1}{default} Verschiebung(en), {green}{2}{default} Tausch(e).",
+    "preview.moves": "{0} Geplant: {green}{1}{default} Verschiebung(en), {green}{2}{default} Tausch(e), {green}{3}{default} Bot-Verschiebung(en).",
     "preview.none": "{0} Die Teams sind bereits ausgeglichen. Keine Änderungen nötig.",
 
     "command.nopermission": "{0} Du hast keine Berechtigung für diesen Befehl.",

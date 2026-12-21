@@ -10,6 +10,8 @@ public class BalancingSettings
 
 	public bool OnlyBalanceByTeamSize { get; set; }
 
+	public int KillDifferenceThreshold { get; set; } = 4;
+
 	public int BoostAfterLoseStreak { get; set; } = 5;
 
 	public int BoostPercentage { get; set; } = 20;

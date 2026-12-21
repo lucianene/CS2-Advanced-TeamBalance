@@ -28,8 +28,20 @@ public static class EventManager
 		_config = config;
 	}
 
+	public static void ApplyEngineBalanceCvars()
+	{
+		Server.ExecuteCommand("mp_autoteambalance 0");
+		Server.ExecuteCommand("mp_limitteams 0");
+	}
+
+	public static void OnMapStart(string mapName)
+	{
+		ApplyEngineBalanceCvars();
+	}
+
 	public static HookResult OnRoundPrestart(EventRoundPrestart @event, GameEventInfo info)
 	{
+		ApplyEngineBalanceCvars();
 		bool flag = IsWarmup();
 		if (!flag)
 		{
@@ -156,19 +168,13 @@ public static class EventManager
 			CCSPlayerController userid = @event.Userid;
 			CCSPlayerController attacker = @event.Attacker;
 			CCSPlayerController assister = @event.Assister;
-			bool flag = PlayerManager.IsHumanPlayer(userid);
-			if (flag)
-			{
+			var victimIsPlayer = PlayerManager.IsTeamPlayer(userid);
+			if (victimIsPlayer)
 				PlayerManager.GetOrAdd(userid).Stats.Deaths++;
-			}
-			if (PlayerManager.IsHumanPlayer(attacker) && (!flag || ((CBasePlayerController)attacker).SteamID != ((CBasePlayerController)userid).SteamID))
-			{
+			if (PlayerManager.IsTeamPlayer(attacker) && (!victimIsPlayer || attacker.Slot != userid.Slot))
 				PlayerManager.GetOrAdd(attacker).Stats.Kills++;
-			}
-			if (PlayerManager.IsHumanPlayer(assister))
-			{
+			if (PlayerManager.IsTeamPlayer(assister))
 				PlayerManager.GetOrAdd(assister).Stats.Assists++;
-			}
 			return (HookResult)0;
 		}
 		return (HookResult)0;
@@ -271,7 +277,8 @@ public static class EventManager
 			{
 				return;
 			}
-			BalancePlan balancePlan = BalanceManager.ComputeBalancePlan(list, 0, 0, allowAliveMoves: false, sizeOnly: true);
+			var sizeOnly = !list.Exists(p => p.IsBot);
+			BalancePlan balancePlan = BalanceManager.ComputeBalancePlan(list, 0, 0, allowAliveMoves: false, sizeOnly);
 			if (!balancePlan.IsEmpty)
 			{
 				int num = Enumerable.Count(list, (PlayerSnapshot p) =>
@@ -327,30 +334,28 @@ public static class EventManager
 		{
 			return 0;
 		}
-		Dictionary<ulong, CCSPlayerController> dictionary = new Dictionary<ulong, CCSPlayerController>();
-		foreach (CCSPlayerController teamPlayer in PlayerManager.GetTeamPlayers())
-		{
-			dictionary[((CBasePlayerController)teamPlayer).SteamID] = teamPlayer;
-		}
-		Dictionary<ulong, PlannedMove> dictionary2 = new Dictionary<ulong, PlannedMove>();
-		foreach (PlannedMove move in plan.Moves)
-		{
-			dictionary2[move.Player.SteamId] = move;
-		}
+		var bySlot = new Dictionary<int, CCSPlayerController>();
+		foreach (var teamPlayer in PlayerManager.GetTeamPlayers())
+			bySlot[teamPlayer.Slot] = teamPlayer;
+
+		var byMoveSlot = new Dictionary<int, PlannedMove>();
+		foreach (var move in plan.Moves)
+			byMoveSlot[move.Player.Slot] = move;
+
 		int num = 0;
-		foreach (PlannedMove value2 in dictionary2.Values)
+		foreach (var value2 in byMoveSlot.Values)
 		{
-			if (dictionary.TryGetValue(value2.Player.SteamId, out var value) && ((CEntityInstance)value).IsValid && value.Team != value2.To && (allowAliveMoves || !value.PawnIsAlive))
-			{
-				value.SwitchTeam(value2.To);
-				PlayerManager.GetOrAdd(value).OnSwitchedByPlugin();
-				num++;
-				Log.Debug($"Moved {value2.Player.Name} to {value2.To} ({value2.Reason})");
-				if (_config.Messages.NotifySwitchedPlayers && value2.Reason != MoveReason.Scramble)
-				{
-					ChatHelper.PrintLocalizedChat(value, true, ((int)value2.To == 2) ? "player.moved.t" : "player.moved.ct");
-				}
-			}
+			if (!bySlot.TryGetValue(value2.Player.Slot, out var value) || !value.IsValid || value.Team == value2.To)
+				continue;
+			if (!allowAliveMoves && value.PawnIsAlive)
+				continue;
+
+			value.SwitchTeam(value2.To);
+			PlayerManager.GetOrAdd(value).OnSwitchedByPlugin();
+			num++;
+			Log.Debug($"Moved {value2.Player.Name} to {value2.To} ({value2.Reason})");
+			if (_config.Messages.NotifySwitchedPlayers && value2.Reason != MoveReason.Scramble && !value.IsBot)
+				ChatHelper.PrintLocalizedChat(value, true, value2.To == CsTeam.Terrorist ? "player.moved.t" : "player.moved.ct");
 		}
 		return num;
 	}
@@ -382,6 +387,13 @@ public static class EventManager
 			{
 				ChatHelper.PrintLocalizedChatAll(true, "balance.skill.swapped", plan.SkillSwaps);
 			}
+		}
+		if (plan.BotMoves > 0)
+		{
+			if (_config.Messages.ExplainBalanceReason)
+				ChatHelper.PrintLocalizedChatAll(true, "balance.kills.moved.reason", plan.BotMoves);
+			else
+				ChatHelper.PrintLocalizedChatAll(true, "balance.kills.moved", plan.BotMoves);
 		}
 	}
 

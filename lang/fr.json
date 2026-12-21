@@ -11,6 +11,8 @@
     "balance.size.moved.reason": "{0} {green}{1}{default} joueur(s) déplacé(s) pour égaliser les effectifs ({orange}T {2}{default} vs {blue}CT {3}{default}).",
     "balance.skill.swapped": "{0} {green}{1}{default} paire(s) de joueurs échangée(s) pour équilibrer le niveau.",
     "balance.skill.swapped.reason": "{0} {green}{1}{default} paire(s) de joueurs échangée(s) pour équilibrer {orange}{2}{default} (écart restant : {lightred}{3}{default}).",
+    "balance.kills.moved": "{0} {green}{1}{default} bot(s) déplacé(s) pour équilibrer les kills des équipes.",
+    "balance.kills.moved.reason": "{0} {green}{1}{default} bot(s) déplacé(s) parce qu'une équipe avait trop de kills.",
 
     "balance.boost.losestreak.t": "{0} Les {orange}Terroristes{default} ont perdu {lightred}{1}{default} manches d'affilée. Le prochain équilibrage les favorisera.",
     "balance.boost.losestreak.ct": "{0} Les {blue}Anti-Terroristes{default} ont perdu {lightred}{1}{default} manches d'affilée. Le prochain équilibrage les favorisera.",
@@ -34,7 +36,7 @@
     "preview.header": "{0} {gold}=== Aperçu de l'équilibrage ==={default}",
     "preview.current": "{0} Actuel : {orange}T {1}{default} (moy. {2}) vs {blue}CT {3}{default} (moy. {4})",
     "preview.move": "{0} - {green}{1}{default} : {2}",
-    "preview.moves": "{0} Prévu : {green}{1}{default} déplacement(s), {green}{2}{default} échange(s).",
+    "preview.moves": "{0} Prévu : {green}{1}{default} déplacement(s), {green}{2}{default} échange(s), {green}{3}{default} déplacement(s) de bots.",
     "preview.none": "{0} Les équipes sont déjà équilibrées. Aucun changement nécessaire.",
 
     "command.nopermission": "{0} Tu n'as pas la permission d'utiliser cette commande.",

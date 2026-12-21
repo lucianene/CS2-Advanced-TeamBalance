@@ -42,11 +42,17 @@ public static class BalanceManager
 			//IL_0007: Invalid comparison between Unknown and I4
 			return (int)p.Team == 3;
 		}).ToList();
-		PlanSizeMoves(balancePlan, list, list2, allowAliveMoves, sizeOnly);
-		if (!sizeOnly)
-		{
+		var hasBots = players.Exists(p => p.IsBot);
+		if (hasBots)
+			PlanKillBotMoves(balancePlan, list, list2, allowAliveMoves);
+
+		var keepUnevenForKills = hasBots && KillThreshold() > 0 && KillGap(list, list2) >= KillThreshold();
+		if (!keepUnevenForKills)
+			PlanSizeMoves(balancePlan, list, list2, allowAliveMoves, sizeOnly || hasBots, hasBots && KillThreshold() > 0);
+
+		if (!sizeOnly && !hasBots)
 			PlanSkillSwaps(balancePlan, list, list2, tWinStreak, ctWinStreak, allowAliveMoves);
-		}
+
 		balancePlan.ProjectedGap = Math.Abs(Average(list) - Average(list2));
 		return balancePlan;
 	}
@@ -143,75 +149,145 @@ public static class BalanceManager
 		return Math.Max(_config.TeamSwitch.MaxTeamSizeDifference, totalPlayers % 2);
 	}
 
-	private static void PlanSizeMoves(BalancePlan plan, List<PlayerSnapshot> t, List<PlayerSnapshot> ct, bool allowAliveMoves, bool sizeOnly)
+	private static void PlanSizeMoves(BalancePlan plan, List<PlayerSnapshot> t, List<PlayerSnapshot> ct, bool allowAliveMoves, bool sizeOnly, bool keepKillGapSmall)
 	{
-		//IL_0039: Unknown result type (might be due to invalid IL or missing references)
-		//IL_002b: Unknown result type (might be due to invalid IL or missing references)
-		//IL_006d: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0080: Unknown result type (might be due to invalid IL or missing references)
 		int num = EffectiveMaxDifference(t.Count + ct.Count);
 		while (Math.Abs(t.Count - ct.Count) > num)
 		{
-			CsTeam val;
-			List<PlayerSnapshot> list2;
-			List<PlayerSnapshot> list3;
+			CsTeam dest;
+			List<PlayerSnapshot> smaller;
+			List<PlayerSnapshot> larger;
 			if (t.Count <= ct.Count)
 			{
-				List<PlayerSnapshot> list = t;
-				val = (CsTeam)2;
-				list2 = list;
-				list3 = ct;
+				smaller = t;
+				larger = ct;
+				dest = CsTeam.Terrorist;
 			}
 			else
 			{
-				List<PlayerSnapshot> list = ct;
-				val = (CsTeam)3;
-				list2 = list;
-				list3 = t;
+				smaller = ct;
+				larger = t;
+				dest = CsTeam.CounterTerrorist;
 			}
-			PlayerSnapshot playerSnapshot = PickSizeMoveCandidate(list3, list2, allowAliveMoves, sizeOnly);
-			if ((object)playerSnapshot == null)
+			PlayerSnapshot? playerSnapshot = PickSizeMoveCandidate(larger, smaller, allowAliveMoves, sizeOnly, keepKillGapSmall);
+			if (playerSnapshot == null)
 			{
 				Log.Debug("Size balance: no movable candidates left, teams stay uneven");
 				break;
 			}
-			list3.Remove(playerSnapshot);
-			list2.Add(playerSnapshot with
-			{
-				Team = val
-			});
-			plan.Moves.Add(new PlannedMove(playerSnapshot, val, MoveReason.TeamSize));
+			larger.Remove(playerSnapshot);
+			smaller.Add(playerSnapshot with { Team = dest });
+			plan.Moves.Add(new PlannedMove(playerSnapshot, dest, MoveReason.TeamSize));
 			plan.SizeMoves++;
 		}
 	}
 
-	private static PlayerSnapshot? PickSizeMoveCandidate(List<PlayerSnapshot> from, List<PlayerSnapshot> to, bool allowAliveMoves, bool sizeOnly)
+	private static PlayerSnapshot? PickSizeMoveCandidate(List<PlayerSnapshot> source, List<PlayerSnapshot> dest, bool allowAliveMoves, bool sizeOnly, bool keepKillGapSmall)
 	{
-		List<PlayerSnapshot> list = from.Where((PlayerSnapshot p) => p.IsMovable && (allowAliveMoves || !p.IsAlive)).ToList();
+		List<PlayerSnapshot> list = source.Where((PlayerSnapshot p) => p.IsMovable && (allowAliveMoves || !p.IsAlive)).ToList();
 		if (list.Count == 0)
 		{
-			list = from.Where((PlayerSnapshot p) => !p.IsExempt && (allowAliveMoves || !p.IsAlive)).ToList();
+			list = source.Where((PlayerSnapshot p) => !p.IsExempt && (allowAliveMoves || !p.IsAlive)).ToList();
 			if (list.Count == 0)
-			{
 				return null;
-			}
 			Log.Debug("Size balance: overriding switch protection to satisfy the size limit");
 		}
+
+		if (keepKillGapSmall)
+		{
+			var threshold = KillThreshold();
+			var sourceKills = TeamKills(source);
+			var destKills = TeamKills(dest);
+			list = list.Where(p => Math.Abs((sourceKills - p.Kills) - (destKills + p.Kills)) < threshold).ToList();
+			if (list.Count == 0)
+				return null;
+		}
+
 		if (sizeOnly)
 		{
 			return (from p in list
-				orderby p.RoundsOnTeam, p.SteamId
+				orderby (p.IsBot ? 0 : 1), p.RoundsOnTeam, p.Slot
 				select p).First();
 		}
 		return (from p in list
-			orderby SimulatedGapAfterMove(@from, to, p), p.RoundsOnTeam, p.SteamId
+			orderby SimulatedGapAfterMove(source, dest, p), p.RoundsOnTeam, p.Slot
 			select p).First();
 	}
 
-	private static double SimulatedGapAfterMove(List<PlayerSnapshot> from, List<PlayerSnapshot> to, PlayerSnapshot mover)
+	private static int KillThreshold() => Math.Max(0, _config.Balancing.KillDifferenceThreshold);
+
+	private static int KillGap(List<PlayerSnapshot> t, List<PlayerSnapshot> ct) =>
+		Math.Abs(TeamKills(t) - TeamKills(ct));
+
+	private static int TeamKills(List<PlayerSnapshot> team)
 	{
-		double num = Average(from.Where((PlayerSnapshot p) => p.SteamId != mover.SteamId));
-		double num2 = Average(to.Append(mover));
+		var kills = 0;
+		foreach (var player in team)
+			kills += player.Kills;
+		return kills;
+	}
+
+	private static void PlanKillBotMoves(BalancePlan plan, List<PlayerSnapshot> t, List<PlayerSnapshot> ct, bool allowAliveMoves)
+	{
+		var threshold = KillThreshold();
+		if (threshold <= 0)
+			return;
+
+		while (KillGap(t, ct) >= threshold)
+		{
+			if (TeamKills(t) == TeamKills(ct))
+				break;
+
+			var tAhead = TeamKills(t) > TeamKills(ct);
+			var strong = tAhead ? t : ct;
+			var weak = tAhead ? ct : t;
+			var dest = tAhead ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+			var bot = PickKillBot(strong, weak, allowAliveMoves);
+			if (bot == null)
+				break;
+
+			strong.Remove(bot);
+			weak.Add(bot with { Team = dest });
+			plan.Moves.Add(new PlannedMove(bot, dest, MoveReason.Kills));
+			plan.BotMoves++;
+		}
+	}
+
+	private static PlayerSnapshot? PickKillBot(List<PlayerSnapshot> strong, List<PlayerSnapshot> weak, bool allowAliveMoves)
+	{
+		if (strong.Count <= 1)
+			return null;
+
+		PlayerSnapshot? best = null;
+		var bestGap = int.MaxValue;
+		var strongKills = TeamKills(strong);
+		var weakKills = TeamKills(weak);
+
+		foreach (var player in strong)
+		{
+			if (!player.IsBot || !player.IsMovable)
+				continue;
+			if (!allowAliveMoves && player.IsAlive)
+				continue;
+
+			var gap = Math.Abs((strongKills - player.Kills) - (weakKills + player.Kills));
+			if (best == null
+				|| gap < bestGap
+				|| (gap == bestGap && player.Kills < best.Kills)
+				|| (gap == bestGap && player.Kills == best.Kills && player.Slot < best.Slot))
+			{
+				best = player;
+				bestGap = gap;
+			}
+		}
+
+		return best;
+	}
+
+	private static double SimulatedGapAfterMove(List<PlayerSnapshot> source, List<PlayerSnapshot> dest, PlayerSnapshot mover)
+	{
+		double num = Average(source.Where((PlayerSnapshot p) => p.Slot != mover.Slot));
+		double num2 = Average(dest.Append(mover));
 		return Math.Abs(num - num2);
 	}
 

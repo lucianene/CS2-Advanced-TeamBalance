@@ -11,6 +11,8 @@
     "balance.size.moved.reason": "{0} Moved {green}{1}{default} player(s) to even out the teams ({orange}T {2}{default} vs {blue}CT {3}{default}).",
     "balance.skill.swapped": "{0} Swapped {green}{1}{default} player pair(s) to balance team skill.",
     "balance.skill.swapped.reason": "{0} Swapped {green}{1}{default} player pair(s) to balance {orange}{2}{default} (remaining gap: {lightred}{3}{default}).",
+    "balance.kills.moved": "{0} Moved {green}{1}{default} bot(s) to balance team kills.",
+    "balance.kills.moved.reason": "{0} Moved {green}{1}{default} bot(s) because one team had too many kills.",
 
     "balance.boost.losestreak.t": "{0} The {orange}Terrorists{default} lost {lightred}{1}{default} rounds in a row. The next balance will favor them.",
     "balance.boost.losestreak.ct": "{0} The {blue}Counter-Terrorists{default} lost {lightred}{1}{default} rounds in a row. The next balance will favor them.",
@@ -34,7 +36,7 @@
     "preview.header": "{0} {gold}=== Balance Preview ==={default}",
     "preview.current": "{0} Current: {orange}T {1}{default} (avg {2}) vs {blue}CT {3}{default} (avg {4})",
     "preview.move": "{0} - {green}{1}{default}: {2}",
-    "preview.moves": "{0} Planned: {green}{1}{default} size move(s), {green}{2}{default} skill swap(s).",
+    "preview.moves": "{0} Planned: {green}{1}{default} size move(s), {green}{2}{default} skill swap(s), {green}{3}{default} bot move(s).",
     "preview.none": "{0} Teams are already balanced. No changes needed.",
 
     "command.nopermission": "{0} You don't have permission to use this command.",

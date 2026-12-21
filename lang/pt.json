@@ -11,6 +11,8 @@
     "balance.size.moved.reason": "{0} {green}{1}{default} jogador(es) movido(s) para igualar os times ({orange}T {2}{default} vs {blue}CT {3}{default}).",
     "balance.skill.swapped": "{0} {green}{1}{default} dupla(s) de jogadores trocada(s) para equilibrar o nível.",
     "balance.skill.swapped.reason": "{0} {green}{1}{default} dupla(s) de jogadores trocada(s) para equilibrar {orange}{2}{default} (diferença restante: {lightred}{3}{default}).",
+    "balance.kills.moved": "{0} {green}{1}{default} bot(s) movido(s) para equilibrar as kills dos times.",
+    "balance.kills.moved.reason": "{0} {green}{1}{default} bot(s) movido(s) porque um time tinha kills demais.",
 
     "balance.boost.losestreak.t": "{0} Os {orange}Terroristas{default} perderam {lightred}{1}{default} rounds seguidos. O próximo balanceamento vai favorecê-los.",
     "balance.boost.losestreak.ct": "{0} Os {blue}Contra-Terroristas{default} perderam {lightred}{1}{default} rounds seguidos. O próximo balanceamento vai favorecê-los.",
@@ -34,7 +36,7 @@
     "preview.header": "{0} {gold}=== Prévia do balanceamento ==={default}",
     "preview.current": "{0} Atual: {orange}T {1}{default} (méd. {2}) vs {blue}CT {3}{default} (méd. {4})",
     "preview.move": "{0} - {green}{1}{default}: {2}",
-    "preview.moves": "{0} Planejado: {green}{1}{default} movimento(s), {green}{2}{default} troca(s).",
+    "preview.moves": "{0} Planejado: {green}{1}{default} movimento(s), {green}{2}{default} troca(s), {green}{3}{default} movimento(s) de bots.",
     "preview.none": "{0} Os times já estão equilibrados. Nenhuma mudança necessária.",
 
     "command.nopermission": "{0} Você não tem permissão para usar este comando.",

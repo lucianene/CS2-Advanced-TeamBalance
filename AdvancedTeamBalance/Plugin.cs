@@ -17,7 +17,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 
 	public override string ModuleDescription => "Team balancing for CS2 servers";
 
-	public override string ModuleVersion => "6.0.0";
+	public override string ModuleVersion => "6.1.0";
 
 	public PluginConfig Config { get; set; } = new PluginConfig();
 
@@ -32,6 +32,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 		InitializeManagers();
 		RegisterEventHandlers();
 		RegisterCommands();
+		EventManager.ApplyEngineBalanceCvars();
 		Log.Info("Plugin loaded (version " + ((BasePlugin)this).ModuleVersion + ")");
 	}
 
@@ -117,6 +118,10 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 		{
 			balancing.BoostAfterLoseStreak = 0;
 		}
+		if (balancing.KillDifferenceThreshold < 0)
+		{
+			balancing.KillDifferenceThreshold = 0;
+		}
 		foreach (KeyValuePair<int, int> item in balancing.BoostTiers.Where((KeyValuePair<int, int> t) =>
 		{
 			bool flag = t.Key < 0;
@@ -161,6 +166,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 		((BasePlugin)this).RegisterEventHandler<EventPlayerConnectFull>((GameEventHandler<EventPlayerConnectFull>)EventManager.OnPlayerConnectFull, (HookMode)1);
 		((BasePlugin)this).RegisterEventHandler<EventPlayerDisconnect>((GameEventHandler<EventPlayerDisconnect>)EventManager.OnPlayerDisconnect, (HookMode)1);
 		((BasePlugin)this).RegisterEventHandler<EventPlayerDeath>((GameEventHandler<EventPlayerDeath>)EventManager.OnPlayerDeath, (HookMode)1);
+		((BasePlugin)this).RegisterListener<Listeners.OnMapStart>(EventManager.OnMapStart);
 		((BasePlugin)this).RegisterListener<Listeners.OnMapEnd>(EventManager.ResetMatchState);
 	}
 
@@ -250,7 +256,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 		{
 			ChatHelper.PrintLocalizedChat(player, true, "preview.move", move.Player.Name, ((int)move.To == 2) ? "T" : "CT");
 		}
-		ChatHelper.PrintLocalizedChat(player, true, "preview.moves", balancePlan.SizeMoves, balancePlan.SkillSwaps);
+		ChatHelper.PrintLocalizedChat(player, true, "preview.moves", balancePlan.SizeMoves, balancePlan.SkillSwaps, balancePlan.BotMoves);
 	}
 
 	[CommandHelper(/*Could not decode attribute arguments.*/)]
@@ -339,7 +345,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 					int num2 = 0;
 					foreach (CCSPlayerController teamPlayer in PlayerManager.GetTeamPlayers())
 					{
-						if (((CBasePlayerController)teamPlayer).SteamID != ((CBasePlayerController)player).SteamID)
+						if (teamPlayer.Slot != player.Slot)
 						{
 							if ((int)teamPlayer.Team == 2)
 							{
