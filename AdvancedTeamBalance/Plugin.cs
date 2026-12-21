@@ -17,7 +17,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 
 	public override string ModuleDescription => "Team balancing for CS2 servers";
 
-	public override string ModuleVersion => "6.1.1";
+	public override string ModuleVersion => "6.1.2";
 
 	public PluginConfig Config { get; set; } = new PluginConfig();
 

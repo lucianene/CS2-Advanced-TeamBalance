@@ -8,7 +8,8 @@ namespace AdvancedTeamBalance;
 public static class BalanceManager
 {
 	private const double Epsilon = 0.0001;
-	private const int HumanBotValue = 5;
+	private const int HumanBotValue = 3;
+	private const int MaxBotStackGap = 2;
 
 	private static PluginConfig _config;
 
@@ -221,6 +222,9 @@ public static class BalanceManager
 			select p).First();
 	}
 
+	private static bool CanShiftBot(List<PlayerSnapshot> source, List<PlayerSnapshot> dest) =>
+		Math.Abs((source.Count - 1) - (dest.Count + 1)) <= MaxBotStackGap;
+
 	private static int HumanCount(List<PlayerSnapshot> team)
 	{
 		var count = 0;
@@ -248,6 +252,8 @@ public static class BalanceManager
 			var strong = tStronger ? t : ct;
 			var weak = tStronger ? ct : t;
 			var dest = tStronger ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+			if (!CanShiftBot(strong, weak))
+				break;
 			var bot = PickStrengthBot(strong, allowAliveMoves);
 			if (bot == null)
 				break;
@@ -307,6 +313,8 @@ public static class BalanceManager
 			var strong = tAhead ? t : ct;
 			var weak = tAhead ? ct : t;
 			var dest = tAhead ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+			if (!CanShiftBot(strong, weak))
+				break;
 			var bot = PickKillBot(strong, weak, allowAliveMoves);
 			if (bot == null)
 				break;
@@ -382,6 +390,8 @@ public static class BalanceManager
 			var strong = carry.Team == CsTeam.Terrorist ? t : ct;
 			var weak = carry.Team == CsTeam.Terrorist ? ct : t;
 			var dest = carry.Team == CsTeam.Terrorist ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+			if (!CanShiftBot(strong, weak))
+				break;
 			var bot = PickKillBot(strong, weak, allowAliveMoves);
 			if (bot == null)
 				break;
