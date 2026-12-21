@@ -6,7 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>Mesharsky_AdvancedTeamBalance</AssemblyName>
     <RootNamespace>AdvancedTeamBalance</RootNamespace>
-    <Version>6.1.0</Version>
+    <Version>6.1.1</Version>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

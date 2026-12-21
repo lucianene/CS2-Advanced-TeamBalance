@@ -8,6 +8,7 @@ namespace AdvancedTeamBalance;
 public static class BalanceManager
 {
 	private const double Epsilon = 0.0001;
+	private const int HumanBotValue = 5;
 
 	private static PluginConfig _config;
 
@@ -43,12 +44,18 @@ public static class BalanceManager
 			return (int)p.Team == 3;
 		}).ToList();
 		var hasBots = players.Exists(p => p.IsBot);
-		if (hasBots)
+		var humansDiffer = HumanCount(list) != HumanCount(list2);
+		if (hasBots && humansDiffer)
+			PlanStrengthBotMoves(balancePlan, list, list2, allowAliveMoves);
+
+		if (hasBots && !humansDiffer)
 			PlanKillBotMoves(balancePlan, list, list2, allowAliveMoves);
 
-		var keepUnevenForKills = hasBots && KillThreshold() > 0 && KillGap(list, list2) >= KillThreshold();
-		if (!keepUnevenForKills)
-			PlanSizeMoves(balancePlan, list, list2, allowAliveMoves, sizeOnly || hasBots, hasBots && KillThreshold() > 0);
+		if (hasBots)
+			PlanCarryBotMoves(balancePlan, list, list2, allowAliveMoves);
+
+		if (!hasBots)
+			PlanSizeMoves(balancePlan, list, list2, allowAliveMoves, sizeOnly, keepKillGapSmall: false);
 
 		if (!sizeOnly && !hasBots)
 			PlanSkillSwaps(balancePlan, list, list2, tWinStreak, ctWinStreak, allowAliveMoves);
@@ -214,6 +221,64 @@ public static class BalanceManager
 			select p).First();
 	}
 
+	private static int HumanCount(List<PlayerSnapshot> team)
+	{
+		var count = 0;
+		foreach (var player in team)
+		{
+			if (!player.IsBot)
+				count++;
+		}
+		return count;
+	}
+
+	private static int TeamStrength(List<PlayerSnapshot> team)
+	{
+		var strength = 0;
+		foreach (var player in team)
+			strength += player.IsBot ? 1 : HumanBotValue;
+		return strength;
+	}
+
+	private static void PlanStrengthBotMoves(BalancePlan plan, List<PlayerSnapshot> t, List<PlayerSnapshot> ct, bool allowAliveMoves)
+	{
+		while (Math.Abs(TeamStrength(t) - TeamStrength(ct)) > 1)
+		{
+			var tStronger = TeamStrength(t) > TeamStrength(ct);
+			var strong = tStronger ? t : ct;
+			var weak = tStronger ? ct : t;
+			var dest = tStronger ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+			var bot = PickStrengthBot(strong, allowAliveMoves);
+			if (bot == null)
+				break;
+
+			strong.Remove(bot);
+			weak.Add(bot with { Team = dest });
+			plan.Moves.Add(new PlannedMove(bot, dest, MoveReason.Kills));
+			plan.BotMoves++;
+		}
+	}
+
+	private static PlayerSnapshot? PickStrengthBot(List<PlayerSnapshot> strong, bool allowAliveMoves)
+	{
+		if (strong.Count <= 1)
+			return null;
+
+		PlayerSnapshot? best = null;
+		foreach (var player in strong)
+		{
+			if (!player.IsBot || !player.IsMovable)
+				continue;
+			if (!allowAliveMoves && player.IsAlive)
+				continue;
+			if (best == null
+				|| player.Kills < best.Kills
+				|| (player.Kills == best.Kills && player.Slot < best.Slot))
+				best = player;
+		}
+		return best;
+	}
+
 	private static int KillThreshold() => Math.Max(0, _config.Balancing.KillDifferenceThreshold);
 
 	private static int KillGap(List<PlayerSnapshot> t, List<PlayerSnapshot> ct) =>
@@ -281,6 +346,63 @@ public static class BalanceManager
 			}
 		}
 
+		return best;
+	}
+
+	private static int CarryLead(List<PlayerSnapshot> t, List<PlayerSnapshot> ct)
+	{
+		var topHuman = 0;
+		var topBot = 0;
+		var sawHuman = false;
+		foreach (var player in t.Concat(ct))
+		{
+			if (player.IsBot)
+				topBot = Math.Max(topBot, player.Kills);
+			else
+			{
+				sawHuman = true;
+				topHuman = Math.Max(topHuman, player.Kills);
+			}
+		}
+		return sawHuman ? topHuman - topBot : 0;
+	}
+
+	private static void PlanCarryBotMoves(BalancePlan plan, List<PlayerSnapshot> t, List<PlayerSnapshot> ct, bool allowAliveMoves)
+	{
+		var threshold = KillThreshold();
+		if (threshold <= 0)
+			return;
+
+		while (CarryLead(t, ct) >= threshold)
+		{
+			var carry = TopHuman(t, ct);
+			if (carry == null)
+				break;
+
+			var strong = carry.Team == CsTeam.Terrorist ? t : ct;
+			var weak = carry.Team == CsTeam.Terrorist ? ct : t;
+			var dest = carry.Team == CsTeam.Terrorist ? CsTeam.CounterTerrorist : CsTeam.Terrorist;
+			var bot = PickKillBot(strong, weak, allowAliveMoves);
+			if (bot == null)
+				break;
+
+			strong.Remove(bot);
+			weak.Add(bot with { Team = dest });
+			plan.Moves.Add(new PlannedMove(bot, dest, MoveReason.Kills));
+			plan.BotMoves++;
+		}
+	}
+
+	private static PlayerSnapshot? TopHuman(List<PlayerSnapshot> t, List<PlayerSnapshot> ct)
+	{
+		PlayerSnapshot? best = null;
+		foreach (var player in t.Concat(ct))
+		{
+			if (player.IsBot)
+				continue;
+			if (best == null || player.Kills > best.Kills || (player.Kills == best.Kills && player.Slot < best.Slot))
+				best = player;
+		}
 		return best;
 	}
 

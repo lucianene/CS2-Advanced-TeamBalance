@@ -15,6 +15,8 @@ public static class EventManager
 
 	private static bool _balanceInProgress;
 
+	private static bool _joinBalanceQueued;
+
 	private static bool _scramblePending;
 
 	public static int TWinStreak { get; private set; }
@@ -136,14 +138,18 @@ public static class EventManager
 	{
 		CCSPlayerController userid = @event.Userid;
 		if (PlayerManager.IsHumanPlayer(userid))
-		{
 			PlayerManager.GetOrAdd(userid);
-			if (HasTrigger("OnPlayerJoin"))
-			{
-				EnforceTeamSizes();
-			}
+		return (HookResult)0;
+	}
+
+	public static HookResult OnPlayerTeam(EventPlayerTeam @event, GameEventInfo info)
+	{
+		if (@event.Disconnect || !HasTrigger("OnPlayerJoin"))
 			return (HookResult)0;
-		}
+		if (@event.Team is not (2 or 3))
+			return (HookResult)0;
+
+		QueueJoinBalance();
 		return (HookResult)0;
 	}
 
@@ -211,6 +217,7 @@ public static class EventManager
 	{
 		ResetStreaks();
 		_scramblePending = false;
+		_joinBalanceQueued = false;
 		_gameRules = null;
 		PlayerManager.Clear();
 	}
@@ -251,7 +258,7 @@ public static class EventManager
 					return (int)p.Team == 2;
 				});
 				int ctBefore = list.Count - num;
-				if (ApplyPlan(balancePlan, allowAliveMoves: true) > 0)
+				if (ApplyPlan(balancePlan, allowAliveMoves: true, allowAliveBotMoves: true) > 0)
 				{
 					AnnounceBalance(balancePlan, num, ctBefore);
 				}
@@ -265,34 +272,48 @@ public static class EventManager
 
 	private static void EnforceTeamSizes()
 	{
-		if (_balanceInProgress)
-		{
+		BalanceNow(allowAliveMoves: false, allowAliveBotMoves: false);
+	}
+
+	private static void QueueJoinBalance()
+	{
+		if (_joinBalanceQueued)
 			return;
-		}
+
+		_joinBalanceQueued = true;
+		Server.NextFrame(() =>
+		{
+			_joinBalanceQueued = false;
+			BalanceOnJoin();
+		});
+	}
+
+	private static void BalanceOnJoin()
+	{
+		BalanceNow(allowAliveMoves: false, allowAliveBotMoves: true);
+	}
+
+	private static void BalanceNow(bool allowAliveMoves, bool allowAliveBotMoves)
+	{
+		if (_balanceInProgress)
+			return;
+
 		_balanceInProgress = true;
 		try
 		{
 			List<PlayerSnapshot> list = PlayerManager.Snapshot();
 			if (list.Count < _config.General.MinimumPlayers && !_config.TeamSwitch.AlwaysEnforceTeamSizes)
-			{
 				return;
-			}
+
 			var sizeOnly = !list.Exists(p => p.IsBot);
-			BalancePlan balancePlan = BalanceManager.ComputeBalancePlan(list, 0, 0, allowAliveMoves: false, sizeOnly);
-			if (!balancePlan.IsEmpty)
-			{
-				int num = Enumerable.Count(list, (PlayerSnapshot p) =>
-				{
-					//IL_0001: Unknown result type (might be due to invalid IL or missing references)
-					//IL_0007: Invalid comparison between Unknown and I4
-					return (int)p.Team == 2;
-				});
-				int ctBefore = list.Count - num;
-				if (ApplyPlan(balancePlan, allowAliveMoves: false) > 0)
-				{
-					AnnounceBalance(balancePlan, num, ctBefore);
-				}
-			}
+			BalancePlan balancePlan = BalanceManager.ComputeBalancePlan(list, 0, 0, allowAliveMoves || allowAliveBotMoves, sizeOnly);
+			if (balancePlan.IsEmpty)
+				return;
+
+			int tBefore = list.Count(p => p.Team == CsTeam.Terrorist);
+			int ctBefore = list.Count - tBefore;
+			if (ApplyPlan(balancePlan, allowAliveMoves, allowAliveBotMoves) > 0)
+				AnnounceBalance(balancePlan, tBefore, ctBefore);
 		}
 		finally
 		{
@@ -309,7 +330,7 @@ public static class EventManager
 			return;
 		}
 		bool flag = _config.Scramble.Mode.Equals("Skill", StringComparison.OrdinalIgnoreCase);
-		int value = ApplyPlan(BalanceManager.ComputeScramblePlan(list, _config.Scramble.Mode), allowAliveMoves: true);
+		int value = ApplyPlan(BalanceManager.ComputeScramblePlan(list, _config.Scramble.Mode), allowAliveMoves: true, allowAliveBotMoves: true);
 		ResetStreaks();
 		if (_config.Scramble.ResetStats)
 		{
@@ -322,18 +343,11 @@ public static class EventManager
 		Log.Debug($"Scramble applied ({_config.Scramble.Mode}): {value} players reassigned");
 	}
 
-	private static int ApplyPlan(BalancePlan plan, bool allowAliveMoves)
+	private static int ApplyPlan(BalancePlan plan, bool allowAliveMoves, bool allowAliveBotMoves = false)
 	{
-		//IL_00de: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00e5: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0103: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0156: Unknown result type (might be due to invalid IL or missing references)
-		//IL_01b2: Unknown result type (might be due to invalid IL or missing references)
-		//IL_01b8: Invalid comparison between Unknown and I4
 		if (plan.IsEmpty)
-		{
 			return 0;
-		}
+
 		var bySlot = new Dictionary<int, CCSPlayerController>();
 		foreach (var teamPlayer in PlayerManager.GetTeamPlayers())
 			bySlot[teamPlayer.Slot] = teamPlayer;
@@ -347,7 +361,7 @@ public static class EventManager
 		{
 			if (!bySlot.TryGetValue(value2.Player.Slot, out var value) || !value.IsValid || value.Team == value2.To)
 				continue;
-			if (!allowAliveMoves && value.PawnIsAlive)
+			if (value.PawnIsAlive && !allowAliveMoves && !(allowAliveBotMoves && value.IsBot))
 				continue;
 
 			value.SwitchTeam(value2.To);

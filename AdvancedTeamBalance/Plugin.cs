@@ -17,7 +17,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 
 	public override string ModuleDescription => "Team balancing for CS2 servers";
 
-	public override string ModuleVersion => "6.1.0";
+	public override string ModuleVersion => "6.1.1";
 
 	public PluginConfig Config { get; set; } = new PluginConfig();
 
@@ -164,6 +164,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 		((BasePlugin)this).RegisterEventHandler<EventRoundEnd>((GameEventHandler<EventRoundEnd>)EventManager.OnRoundEnd, (HookMode)1);
 		((BasePlugin)this).RegisterEventHandler<EventAnnouncePhaseEnd>((GameEventHandler<EventAnnouncePhaseEnd>)EventManager.OnAnnouncePhaseEnd, (HookMode)1);
 		((BasePlugin)this).RegisterEventHandler<EventPlayerConnectFull>((GameEventHandler<EventPlayerConnectFull>)EventManager.OnPlayerConnectFull, (HookMode)1);
+		((BasePlugin)this).RegisterEventHandler<EventPlayerTeam>((GameEventHandler<EventPlayerTeam>)EventManager.OnPlayerTeam, (HookMode)1);
 		((BasePlugin)this).RegisterEventHandler<EventPlayerDisconnect>((GameEventHandler<EventPlayerDisconnect>)EventManager.OnPlayerDisconnect, (HookMode)1);
 		((BasePlugin)this).RegisterEventHandler<EventPlayerDeath>((GameEventHandler<EventPlayerDeath>)EventManager.OnPlayerDeath, (HookMode)1);
 		((BasePlugin)this).RegisterListener<Listeners.OnMapStart>(EventManager.OnMapStart);
