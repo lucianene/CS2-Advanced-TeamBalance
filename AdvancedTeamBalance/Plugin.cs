@@ -17,7 +17,7 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 
 	public override string ModuleDescription => "Team balancing for CS2 servers";
 
-	public override string ModuleVersion => "6.1.2";
+	public override string ModuleVersion => "6.1.3";
 
 	public PluginConfig Config { get; set; } = new PluginConfig();
 
@@ -344,8 +344,14 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 				{
 					int num = 0;
 					int num2 = 0;
+					var botsPresent = false;
 					foreach (CCSPlayerController teamPlayer in PlayerManager.GetTeamPlayers())
 					{
+						if (teamPlayer.IsBot)
+						{
+							botsPresent = true;
+							continue;
+						}
 						if (teamPlayer.Slot != player.Slot)
 						{
 							if ((int)teamPlayer.Team == 2)
@@ -357,6 +363,13 @@ public sealed class Plugin : BasePlugin, IPluginConfig<PluginConfig>
 								num2++;
 							}
 						}
+					}
+					// Bots are restacked separately. Counting them here traps
+					// humans on one side after the bot teams are uneven.
+					if (botsPresent)
+					{
+						PlayerManager.GetOrAdd(player).OnVoluntarySwitch();
+						return (HookResult)0;
 					}
 					int num3 = num + (((int)val == 2) ? 1 : 0);
 					int num4 = num2 + (((int)val == 3) ? 1 : 0);
